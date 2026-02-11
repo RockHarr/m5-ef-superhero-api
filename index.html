@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <!-- =========================================================
+    Evaluación Módulo — Fetch + Clases (Users)
+    Requisitos:
+    - fetch + async/await
+    - clase que guarda el array de usuarios (this.users)
+    - 6 métodos invocados por botones
+    - try/catch + mensajes claros
+    - salida en consola y/o contenedor
+    Visual (portafolio):
+    - dark editorial (Ink + Copper), accesible, microinteracciones
+    Créditos: Rockwell Harrison Hernández
+  ========================================================== -->
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Evaluación: consumo de API JSONPlaceholder con fetch + async/await y clase UsersService."
+    />
+    <title>SuperHero Console — Fetch + Clases (ES6+)</title>
+
+    <!-- Tipografías (CDN opcional) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+
+  <body>
+    <!-- Skip link (accesibilidad teclado) -->
+    <a class="skip" href="#main">Saltar al contenido</a>
+
+    <!-- =========================================================
+    HERO / Portada
+  ========================================================== -->
+    <header class="hero" aria-label="Portada">
+      <div class="hero__bg" aria-hidden="true"></div>
+      <div class="hero__veil" aria-hidden="true"></div>
+
+      <div class="wrap hero__content">
+        <div class="brand">
+          <span class="sig" aria-hidden="true"></span>
+          <div>
+            <p class="kicker">Evaluación · ES6+ · Fetch · Clases</p>
+            <h1 class="h1">SuperHero Console Kit</h1>
+            <p class="sub">
+              Consumimos superhéroes desde SuperHero API, guardamos en una clase
+              y ejecutamos consultas desde botones. Resultado: consola + panel
+              en pantalla con imágenes.
+            </p>
+          </div>
+        </div>
+
+        <!-- HUD: estado de carga -->
+        <section
+          class="hud"
+          aria-label="Estado"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          <span class="pill" id="statusPill">Listo</span>
+          <span class="pill pill--ghost" id="sourcePill">Fuente: —</span>
+          <span class="pill pill--ghost" id="countPill">Superhéroes: —</span>
+
+          <!-- Panel de Autenticación -->
+          <div class="authPanel" id="authPanel">
+            <!-- Formulario de Login (visible cuando NO hay sesión) -->
+            <div class="authPanel__login" id="authLogin">
+              <input
+                class="authInput"
+                id="authUsername"
+                type="text"
+                placeholder="Usuario"
+                autocomplete="username"
+              />
+              <input
+                class="authInput"
+                id="authPassword"
+                type="password"
+                placeholder="Contraseña"
+                autocomplete="current-password"
+              />
+              <button
+                class="btn btn--primary btn--sm"
+                type="button"
+                id="btnLogin"
+              >
+                Login
+              </button>
+            </div>
+
+            <!-- Usuario logueado (visible cuando HAY sesión) -->
+            <div class="authPanel__user" id="authUser" hidden>
+              <span class="pill pill--user">
+                👤 <span id="authUserName">Usuario</span>
+              </span>
+              <button
+                class="btn btn--ghost btn--sm"
+                type="button"
+                id="btnLogout"
+              >
+                Logout
+              </button>
+            </div>
+          </div>
+
+          <!-- Credenciales de prueba (ayuda para el profesor) -->
+          <div class="authHint">
+            <small>💡 Prueba: profesor/123456 o alumno/123456</small>
+          </div>
+        </section>
+      </div>
+    </header>
+
+    <!-- Overlay de bloqueo (sin login) -->
+    <div class="appLock" id="appLock">
+      <div class="appLock__content">
+        <span class="appLock__icon">🔒</span>
+        <p class="appLock__title">Inicia sesión para continuar</p>
+        <p class="appLock__sub">
+          Usa las credenciales de prueba del header para acceder a la consola.
+        </p>
+      </div>
+    </div>
+
+    <main id="main" class="wrap">
+      <!-- =========================================================
+      Panel principal
+    ========================================================== -->
+      <section class="layout">
+        <!-- Columna izquierda: acciones -->
+          <header class="panel__head">
+            <h2 class="panel__title">Acciones</h2>
+            <p class="panel__desc">
+              Cada botón invoca un método de la clase
+              <code>SuperHeroService</code>.
+            </p>
+          </header>
+
+          <div class="panel__body">
+            <!-- Estado / carga -->
+            <div class="toolbar">
+              <button class="btn btn--primary" type="button" id="btnInit">
+                Cargar superhéroes (fetch)
+              </button>
+              <button class="btn btn--ghost" type="button" id="btnRetry" hidden>
+                Reintentar
+              </button>
+              <button
+                class="btn btn--ghost"
+                type="button"
+                id="btnLoadMore"
+                disabled
+              >
+                Cargar más (+20)
+              </button>
+              <button class="btn btn--ghost" type="button" id="btnResetUI">
+                Reiniciar UI
+              </button>
+            </div>
+
+            <div class="divider" role="separator" aria-hidden="true"></div>
+
+            <!-- Búsqueda por nombre en API -->
+            <div class="searchBar">
+              <input
+                class="input input--search"
+                id="searchInput"
+                type="text"
+                placeholder="Buscar héroe en API (ej: batman, spider, wonder)…"
+                autocomplete="off"
+              />
+              <button
+                class="btn btn--primary btn--sm"
+                type="button"
+                id="btnSearch"
+              >
+                🔍 Buscar
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Sticky horizontal toolbar for methods -->
+        <nav class="methodBar" id="methodBar" aria-label="Métodos">
+          <div class="methodBar__scroll">
+            <button class="methodBar__btn" type="button" id="btnListNames" disabled>
+              1) Listar nombres
+            </button>
+            <button class="methodBar__btn" type="button" id="btnBasicByName" disabled>
+              2) Info básica
+            </button>
+            <button class="methodBar__btn" type="button" id="btnAddressByName" disabled>
+              3) Apariencia
+            </button>
+            <button class="methodBar__btn" type="button" id="btnAdvancedByName" disabled>
+              4) Info avanzada
+            </button>
+            <button class="methodBar__btn" type="button" id="btnCompanies" disabled>
+              5) Publishers
+            </button>
+            <button class="methodBar__btn" type="button" id="btnSortedNames" disabled>
+              6) Ordenados
+            </button>
+          </div>
+        </nav>
+
+        <!-- Columna derecha: salida -->
+        <article class="panel">
+          <header class="panel__head panel__head--split">
+            <div>
+              <h2 class="panel__title">Salida</h2>
+              <p class="panel__desc">Resultados legibles + opción de copiar.</p>
+            </div>
+
+            <div class="panel__headActions">
+              <button class="btn btn--ghost" type="button" id="btnCopy" disabled>
+                Copiar salida
+              </button>
+              <button class="btn btn--ghost" type="button" id="btnClear" disabled>
+                Limpiar
+              </button>
+            </div>
+          </header>
+
+          <div class="panel__body">
+            <!-- Loader visual (visible solo cuando JS lo activa) -->
+            <div class="loader" id="loader" hidden aria-label="Cargando">
+              <div class="loader__row">
+                <span class="loader__dot" aria-hidden="true"></span>
+                <p class="loader__txt" id="loaderText">Cargando…</p>
+              </div>
+              <div class="meter" aria-hidden="true">
+                <div class="meter__bar"></div>
+              </div>
+            </div>
+
+            <!-- Mensaje de error -->
+            <div class="errorBox" id="errorBox" hidden role="alert">
+              <p class="errorBox__title">Ocurrió un problema</p>
+              <p class="errorBox__desc" id="errorMsg">—</p>
+            </div>
+
+            <!-- Output: pre para conservar formato -->
+            <pre
+              class="output"
+              id="output"
+              tabindex="0"
+              aria-label="Panel de salida"
+            ></pre>
+
+            <!-- Welcome screen (hidden after first load) -->
+            <div class="welcome" id="welcome">
+              <div class="welcome__icon">🦸</div>
+              <h3 class="welcome__title">¡Bienvenido a SuperHero Console!</h3>
+              <p class="welcome__text">Para comenzar:</p>
+              <ol class="welcome__steps">
+                <li><strong>Carga héroes</strong> con el botón "Cargar superhéroes"</li>
+                <li><strong>Explora</strong> usando los métodos de la barra de arriba</li>
+                <li><strong>Busca</strong> héroes específicos con la barra de búsqueda</li>
+              </ol>
+              <p class="welcome__hint">💡 También puedes cargar más héroes (+20) o buscar directo en la API.</p>
+            </div>
+
+            <p class="tiny muted">
+              La consola también recibe una versión de los resultados (por
+              ejemplo, <code>console.table</code>).
+            </p>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Modal propio para pedir nombre (más cool que prompt) -->
+    <div class="modal" id="modal" hidden>
+      <div class="modal__veil" data-close="true"></div>
+
+      <div
+        class="modal__card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modalTitle"
+        aria-describedby="modalDesc"
+      >
+        <div class="modal__head">
+          <h3 class="modal__title" id="modalTitle">Buscar superhéroe</h3>
+          <button
+            class="iconBtn"
+            type="button"
+            id="modalClose"
+            aria-label="Cerrar modal"
+          >
+            ✕
+          </button>
+        </div>
+
+        <p class="modal__desc" id="modalDesc">
+          Ingresa el <strong>nombre exacto</strong> (ej: <code>A-Bomb</code> o
+          <code>Abe Sapien</code>).
+        </p>
+
+        <div class="modal__body">
+          <label class="label" for="modalName">Nombre</label>
+          <div class="autocomplete" id="autocompleteWrap">
+            <input
+              class="input"
+              id="modalName"
+              placeholder="Escribe para buscar…"
+              autocomplete="off"
+            />
+            <div class="autocomplete__list" id="autocompleteList" hidden></div>
+          </div>
+          <p class="error" id="modalErr" aria-live="polite"></p>
+        </div>
+        </div>
+
+        <div class="modal__actions">
+          <button class="btn btn--primary" type="button" id="modalOk">
+            Buscar
+          </button>
+          <button class="btn btn--ghost" type="button" id="modalCancel">
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toasts in-house (alerts “chulos”) -->
+    <div class="toasts" id="toasts" aria-live="polite" aria-atomic="true"></div>
+
+    <footer class="foot" aria-label="Créditos">
+      <div class="wrap foot__inner">
+        <p class="foot__line">
+          Créditos: <strong>Rockwell Harrison Hernández</strong>
+        </p>
+        <p class="foot__line foot__muted">
+          HTML · CSS · JavaScript ES6+ · API: SuperHero API
+        </p>
+      </div>
+    </footer>
+
+    <script src="app.js"></script>
+  </body>
+</html>
